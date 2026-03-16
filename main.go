@@ -64,6 +64,39 @@ func createUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(newUser);
 }
 
+func editUser(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPut {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	idString := r.URL.Path[len("/users/edit/"):]
+	id, err := strconv.Atoi(idString)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+
+	var updatedUser User
+	err = json.NewDecoder(r.Body).Decode(&updatedUser)
+	if err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+
+	for i, user := range users {
+		if user.ID == id {
+			updatedUser.ID = user.ID
+			users[i] = updatedUser
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(updatedUser)
+			return
+		}
+	}
+
+	http.Error(w, "user not found", http.StatusNotFound)
+}
+
 func deleteUser(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -95,6 +128,7 @@ func main() {
 	http.HandleFunc("/users", getUsers)
 	http.HandleFunc("/users/", getUser)
 	http.HandleFunc("/users/create", createUser)
+	http.HandleFunc("/users/edit/", editUser)
 	http.HandleFunc("/users/delete/", deleteUser)
 
 	fmt.Println("Server running on port 7345")
