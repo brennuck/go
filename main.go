@@ -64,13 +64,39 @@ func createUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(newUser);
 }
 
+func deleteUser(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	idString := r.URL.Path[len("/users/delete/"):]
+	id, err := strconv.Atoi(idString)
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+
+	for i, user := range users {
+		if user.ID == id {
+			users = append(users[:i], users[i+1:]...)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(user)
+			return
+		}
+	}
+
+	http.Error(w, "user not found", http.StatusNotFound)
+}
+
 func main() {
-	fmt.Println("Hello World!");
+	fmt.Println("Hello World!")
 
-	http.HandleFunc("/users", getUsers);
-	http.HandleFunc("/users/create", createUser);
-	http.HandleFunc("/users/", getUser);
+	http.HandleFunc("/users", getUsers)
+	http.HandleFunc("/users/", getUser)
+	http.HandleFunc("/users/create", createUser)
+	http.HandleFunc("/users/delete/", deleteUser)
 
-	fmt.Println("Server running on port 7345");
-	http.ListenAndServe(":7345", nil);
+	fmt.Println("Server running on port 7345")
+	http.ListenAndServe(":7345", nil)
 }
