@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"encoding/json"
+	"strconv"
 )
 
 type User struct {
@@ -20,6 +21,26 @@ var users = []User{
 func getUsers(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json");
 	json.NewEncoder(w).Encode(users);
+}
+
+func getUser(w http.ResponseWriter, r *http.Request) {
+	idString := r.URL.Path[len("/users/"):];
+
+	id, err := strconv.Atoi(idString);
+	if err != nil {
+		http.Error(w, "invalid id", http.StatusBadRequest);
+		return;
+	}
+
+	for _, user := range users {
+		if user.ID == id {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(user)
+			return;
+		}
+	}
+
+	http.Error(w, "user not found", http.StatusNotFound);
 }
 
 func createUser(w http.ResponseWriter, r *http.Request) {
@@ -48,6 +69,7 @@ func main() {
 
 	http.HandleFunc("/users", getUsers);
 	http.HandleFunc("/users/create", createUser);
+	http.HandleFunc("/users/", getUser);
 
 	fmt.Println("Server running on port 7345");
 	http.ListenAndServe(":7345", nil);
